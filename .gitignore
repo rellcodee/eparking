@@ -1,0 +1,34 @@
+# Dependencies
+node_modules/
+.pnp
+.pnp.js
+
+# Environment Files (PENTING: Jangan sampai tertimpa antar rekan tim)
+.env
+.env.*
+*.env
+!.env.example
+
+# Next.js Build Output (Frontend)
+frontend/.next/
+frontend/out/
+
+# NestJS Build Output (Backend)
+backend/dist/
+
+# Prisma
+*.db
+*.db-journal
+
+# Logs
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# OS & Editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+

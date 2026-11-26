@@ -1,0 +1,104 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+enum RoleUser {
+  admin
+  petugas
+  owner
+  customer
+}
+
+enum JenisKendaraan {
+  motor
+  mobil
+  lainnya
+}
+
+enum StatusTransaksi {
+  masuk
+  keluar
+}
+
+// 2. Skema Tabel Utama (Standar UKK SPK RPL + Go-Digital)
+
+model tb_user {
+  id_user       String             @id @default(uuid())
+  nama_lengkap  String          @db.VarChar(100)
+  username      String          @unique @db.VarChar(50)
+  password      String          @db.VarChar(255)
+  role          RoleUser
+  status_aktif  Boolean         @default(true)
+
+  // Relasi
+  kendaraan     tb_kendaraan[]
+  transaksi     tb_transaksi[]
+  log_aktivitas tb_log_aktivitas[]
+}
+
+model tb_area_parkir {
+  id_area       String             @id @default(uuid())
+  nama_area     String          @db.VarChar(100)
+  kapasitas     Int
+  terisi        Int             @default(0)
+
+  // Relasi
+  transaksi     tb_transaksi[]
+}
+
+model tb_tarif {
+  id_tarif        String             @id @default(uuid())
+  jenis_kendaraan JenisKendaraan
+  tarif_per_jam   Int
+
+  // Relasi
+  transaksi       tb_transaksi[]
+}
+
+model tb_kendaraan {
+  id_kendaraan    String             @id @default(uuid())
+  plat_nomor      String          @db.VarChar(20)
+  jenis_kendaraan JenisKendaraan
+  warna           String          @db.VarChar(30)
+  pemilik         String          @db.VarChar(100)
+  id_user         String
+
+  // Relasi
+  user            tb_user         @relation(fields: [id_user], references: [id_user])
+  transaksi       tb_transaksi[]
+}
+
+model tb_transaksi {
+  id_parkir     String             @id @default(uuid())
+  id_kendaraan  String
+  waktu_masuk   DateTime        @default(now())
+  waktu_keluar  DateTime?
+  id_tarif      String?
+  durasi_jam    Int?
+  biaya_total   Int?
+  status        StatusTransaksi @default(masuk)
+  id_user       String             // Petugas kasir/gate yang mencatat transaksi
+  id_area       String
+
+  // Relasi
+  kendaraan     tb_kendaraan    @relation(fields: [id_kendaraan], references: [id_kendaraan])
+  tarif         tb_tarif?       @relation(fields: [id_tarif], references: [id_tarif])
+  petugas       tb_user         @relation(fields: [id_user], references: [id_user])
+  area_parkir   tb_area_parkir  @relation(fields: [id_area], references: [id_area])
+}
+
+model tb_log_aktivitas {
+  id_log          String             @id @default(uuid())
+  id_user         String
+  aktivitas       String        @db.Text
+  waktu_aktivitas DateTime      @default(now())
+
+  // Relasi
+  user            tb_user       @relation(fields: [id_user], references: [id_user])
+}
+

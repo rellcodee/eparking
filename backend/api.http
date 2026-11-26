@@ -1,0 +1,388 @@
+@baseUrl = http://localhost:5000
+
+### ============================================================================
+### 1. AUTHENTICATION (Login & Register)
+### Klik "Send Request" di masing-masing block untuk otomatis mengisi token!
+### ============================================================================
+
+# @name registerCustomer
+POST {{baseUrl}}/auth/register
+Content-Type: application/json
+
+{
+  "nama_lengkap": "Rizky Pengendara",
+  "username": "rizky99",
+  "password": "password123"
+}
+
+###
+
+# @name loginCustomer
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "username": "petugas2",
+  "password": "password123"
+}
+
+###
+
+# @name loginPetugas
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "username": "petugas1",
+  "password": "password123"
+}
+
+###
+
+# @name loginAdmin
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "username": "admin",
+  "password": "password123"
+}
+
+###
+
+# @name loginOwner
+### LOGINNNNNN
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "username": "owner1",
+  "password": "password123"
+}
+
+###
+
+@customerToken = eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJlMmM5YTAwMi03YTMwLTRiODItOGU3Ny0xNmMzNzM2M2M3NjIiLCJ1c2VybmFtZSI6InJpemt5OTkiLCJyb2xlIjoiY3VzdG9tZXIiLCJuYW1hX2xlbmdrYXAiOiJSaXpreSBQZW5nZW5kYXJhIiwiaWF0IjoxNzk1NzA2NDA0LCJleHAiOjE3OTU3OTI4MDR9.Zkv2igwaJxKWu4zm1YvTalH5ofUz1OtWSgX8aws1FLw
+@petugasToken = eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiI2ZDVhNjliZC05ZGRkLTRmYzQtYTk0Yy1kNjhhNWMwMTVmODMiLCJ1c2VybmFtZSI6InBldHVnYXMyIiwicm9sZSI6InBldHVnYXMiLCJuYW1hX2xlbmdrYXAiOiJSaXphbCBQZXR1Z2FzIE1hbGFtIiwiaWF0IjoxNzk1NzA3ODAwLCJleHAiOjE3OTU3OTQyMDB9.L8GnGV8s-nuLqgtjeQawLMs78qCHd34dF3wHkAYbvxo
+@adminToken = eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJiMjM5Yzg4Mi00Y2Y4LTQxNTUtOGZkYi04YWQwOTQ5MGJhOGYiLCJ1c2VybmFtZSI6ImFkbWluIiwicm9sZSI6ImFkbWluIiwibmFtYV9sZW5na2FwIjoiQWRtaW5pc3RyYXRvciBFLVBhcmtpbmciLCJpYXQiOjE3OTU3MDU4MTksImV4cCI6MTc5NTc5MjIxOX0.TLxTmc7Tga07FdbuZBZjvfQpf-wD_2YnXAz8tRZEFcI
+@ownerToken = eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJkYjU5NGEyNS1mN2FjLTRmNzYtOWFiMy01YzNhOWVhZWRkZTciLCJ1c2VybmFtZSI6Im93bmVyMSIsInJvbGUiOiJvd25lciIsIm5hbWFfbGVuZ2thcCI6IklkaGFtIEtob2xpZCIsImlhdCI6MTc5NTcwNzgzMCwiZXhwIjoxNzk1Nzk0MjMwfQ.JJHTPGO-x7YhHmxynDWPyVWpMIK_0Dj3_G44hCC27FU
+
+### Cek Profil User yang Sedang Login
+GET {{baseUrl}}/auth/me
+Authorization: Bearer {{ownerToken}}
+
+###
+
+### Logout (Blacklist Token + Catat ke tb_log_aktivitas)
+POST {{baseUrl}}/auth/logout
+Authorization: Bearer {{adminToken}}
+
+
+### ============================================================================
+### 2. MODUL USER (Khusus Admin)
+### ============================================================================
+
+### List Semua User (Pagination & Search - Khusus Admin)
+GET {{baseUrl}}/user?page=1&limit=20
+Authorization: Bearer {{adminToken}}
+
+###
+
+### Filter User Berdasarkan Role & Search
+GET {{baseUrl}}/user?role=customer&search=ahmad&page=1&limit=20
+Authorization: Bearer {{adminToken}}
+
+###
+
+# @name createUserByAdmin
+POST {{baseUrl}}/user
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "nama_lengkap": "Rizal Petugas Malam",
+  "username": "petugas2",
+  "password": "password123",
+  "role": "petugas"
+}
+
+###
+
+### Detail User (Ganti UUID dengan hasil dari GET /user)
+@sampleUserId = 4dd590dd-7345-4f58-8fc2-9375422d1672
+GET {{baseUrl}}/user/{{sampleUserId}}
+Authorization: Bearer {{adminToken}}
+
+###
+
+PATCH {{baseUrl}}/user/{{sampleUserId}}
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "nama_lengkap": "Jangkung Petugas Shift Sore",
+  "status_aktif": true
+}
+
+###
+
+DELETE {{baseUrl}}/user/{{sampleUserId}}
+Authorization: Bearer {{adminToken}}
+
+
+### ============================================================================
+### 3. MODUL KENDARAAN / GARASI SAYA (Customer & Admin)
+### ============================================================================
+
+### Tambah Kendaraan Baru (Customer - pemilik otomatis dari nama lengkap JWT)
+# @name addKendaraan
+POST {{baseUrl}}/kendaraan
+Authorization: Bearer {{customerToken}}
+Content-Type: application/json
+
+{
+  "plat_nomor": "R G4KN11",
+  "jenis_kendaraan": "motor",
+  "warna": "merah"
+}
+
+###
+
+### Lihat Garasi Saya (Customer)
+# @name myGarage
+GET {{baseUrl}}/kendaraan/my
+Authorization: Bearer {{customerToken}}
+
+###
+
+### Lihat Semua Kendaraan (Pagination & Search - Khusus Admin)
+GET {{baseUrl}}/kendaraan?page=1&limit=20
+Authorization: Bearer {{adminToken}}
+
+###
+
+@kendaraanId = c275cb33-75bd-4871-9788-2c064f5a5599
+@motorId = 3146456f-8608-4fa5-bf4c-a34a9b2b20af
+### Detail Kendaraan
+GET {{baseUrl}}/kendaraan/{{kendaraanId}}
+Authorization: Bearer {{customerToken}}
+
+###
+
+### Update Kendaraan
+PATCH {{baseUrl}}/kendaraan/{{kendaraanId}}
+Authorization: Bearer {{customerToken}}
+Content-Type: application/json
+
+{
+  "warna": "Abu-abu Metalik",
+  "jenis_kendaraan": "mobil"
+}
+
+###
+
+### Hapus Kendaraan yang Baru Ditambah
+DELETE {{baseUrl}}/kendaraan/{{kendaraanId}}
+Authorization: Bearer {{customerToken}}
+
+
+### ============================================================================
+### 4. MODUL TARIF PARKIR (Admin CRUD + Public/Logged-in Read via Cache)
+### ============================================================================
+
+### Lihat Daftar Tarif Parkir (Semua Role)
+# @name listTarif
+GET {{baseUrl}}/tarif
+Authorization: Bearer {{customerToken}}
+
+###
+
+@tarifId = 779b0caa-002a-486c-b0f7-9f5b59ff5d8f
+
+### Tambah Tarif Baru (Khusus Admin)
+POST {{baseUrl}}/tarif
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "jenis_kendaraan": "lainnya",
+  "tarif_per_jam": 10000
+}
+
+###
+
+### Update Tarif (Khusus Admin - otomatis invalidate cache TARIF_ALL)
+PATCH {{baseUrl}}/tarif/{{tarifId}}
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "tarif_per_jam": 3000
+}
+
+
+### ============================================================================
+### 5. MODUL AREA PARKIR (Admin CRUD + Real-time Slot Cache 5s)
+### ============================================================================
+
+### Lihat Ketersediaan Area Parkir (Customer, Petugas, Admin, Owner)
+# @name listArea
+GET {{baseUrl}}/area-parkir
+Authorization: Bearer {{customerToken}}
+
+###
+
+@areaId = 630f4fc5-9300-453d-9d74-6bfffcad1a65
+@motorAreaId = 7415f5fc-e8ed-4a0f-aa21-4f3764d884b3
+### Tambah Area Parkir Baru (Khusus Admin)
+# @name createArea
+POST {{baseUrl}}/area-parkir
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "nama_area": "Blok C - Rooftop (Motor)",
+  "kapasitas": 15
+}
+
+###
+
+### Update Kapasitas Area Parkir (Khusus Admin)
+PATCH {{baseUrl}}/area-parkir/{{areaId}}
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "kapasitas": 50
+}
+
+###
+
+### Hapus Area Parkir (Khusus Admin)
+DELETE {{baseUrl}}/area-parkir/{{areaId}}
+Authorization: Bearer {{adminToken}}
+
+
+### ============================================================================
+### 6. MODUL BOOKING MANDIRI (Customer)
+### ============================================================================
+
+# @name createBooking
+POST {{baseUrl}}/booking
+Authorization: Bearer {{customerToken}}
+Content-Type: application/json
+
+{
+  "id_kendaraan": "{{motorId}}",
+  "id_area": "{{motorAreaId}}"
+}
+
+###
+
+@kodeBooking = BKG-NYCHZS
+@kodeMotorBooking= BKG-P1PX72
+
+### Cek Detail Booking Aktif dari Cache
+GET {{baseUrl}}/booking/{{kodeMotorBooking}}
+Authorization: Bearer {{customerToken}}
+
+###
+
+### Batalkan Booking (Me-release kuota area)
+DELETE {{baseUrl}}/booking/{{kodeMotorBooking}}
+Authorization: Bearer {{customerToken}}
+
+
+### ============================================================================
+### 5. MODUL TRANSAKSI & GERBANG KASIR (Petugas & Admin)
+### ============================================================================
+
+### A. Check-In Pre-Book (Petugas scan QR / input kode booking)
+# @name checkInBooking
+POST {{baseUrl}}/transaksi/checkin-booking
+Authorization: Bearer {{petugasToken}}
+Content-Type: application/json
+
+{
+  "kode_booking": "{{kodeMotorBooking}}"
+}
+
+###
+
+### B. Check-In Go-Show (Pengendara datang langsung tanpa aplikasi)
+# @name checkInGoShow
+POST {{baseUrl}}/transaksi/checkin-goshow
+Authorization: Bearer {{petugasToken}}
+Content-Type: application/json
+
+{
+  "plat_nomor": "B 4455 GSW",
+  "jenis_kendaraan": "motor",
+  "warna": "Merah",
+  "pemilik": "Pengendara Umum",
+  "id_area": "{{areaId}}"
+}
+
+###
+
+### Lihat Daftar Kendaraan yang Sedang Parkir (Pagination & Search Plat)
+# @name activeParking
+GET {{baseUrl}}/transaksi/active?page=1&limit=20
+Authorization: Bearer {{petugasToken}}
+
+###
+
+@parkirMotorId = 95ffab39-2ba9-4eb5-85ba-a46689c737db
+
+### Detail Tiket Transaksi
+GET {{baseUrl}}/transaksi/{{parkirMotorId}}
+Authorization: Bearer {{petugasToken}}
+
+###
+
+### C. Check-Out & Kalkulasi Biaya Parkir
+POST {{baseUrl}}/transaksi/checkout
+Authorization: Bearer {{petugasToken}}
+Content-Type: application/json
+
+{
+  "id_parkir": "{{parkirMotorId}}"
+}
+
+
+### ============================================================================
+### 7. MODUL LOG AKTIVITAS (Khusus Admin)
+### ============================================================================
+
+### Lihat Semua Log Aktivitas (Pagination default limit=20)
+GET {{baseUrl}}/log-aktivitas?page=1&limit=20
+Authorization: Bearer {{adminToken}}
+
+###
+
+### Filter Log Aktivitas Berdasarkan Kata Kunci
+GET {{baseUrl}}/log-aktivitas?search=Check-out
+Authorization: Bearer {{adminToken}}
+
+
+### ============================================================================
+### 8. MODUL LAPORAN & ANALYTICS (Khusus Owner & Admin)
+### ============================================================================
+
+### Rekap Transaksi & Pendapatan Semua Waktu
+GET {{baseUrl}}/laporan/rekap
+Authorization: Bearer {{ownerToken}}
+
+###
+
+### Rekap Harian / Mingguan / Bulanan
+GET {{baseUrl}}/laporan/rekap?periode=harian
+Authorization: Bearer {{ownerToken}}
+
+###
+
+### Rekap Rentang Tanggal Custom
+GET {{baseUrl}}/laporan/rekap?startDate=2026-11-01&endDate=2026-11-30
+Authorization: Bearer {{ownerToken}}
+
+
