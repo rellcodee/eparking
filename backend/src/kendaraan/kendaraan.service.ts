@@ -31,11 +31,16 @@ export class KendaraanService {
       where: { id_user: targetUserId },
     });
     if (!user) {
-      throw new NotFoundException(`User dengan ID "${targetUserId}" tidak ditemukan`);
+      throw new NotFoundException(
+        `User dengan ID "${targetUserId}" tidak ditemukan`,
+      );
     }
 
     // 1. Format Plat Nomor (hapus spasi berlebih & UPPERCASE)
-    const formattedPlat = dto.plat_nomor.trim().replace(/\s+/g, ' ').toUpperCase();
+    const formattedPlat = dto.plat_nomor
+      .trim()
+      .replace(/\s+/g, ' ')
+      .toUpperCase();
 
     // 2. Validasi Anti-Duplikasi di Garasi Sendiri
     const duplicate = await this.prisma.tb_kendaraan.findFirst({
@@ -148,7 +153,9 @@ export class KendaraanService {
       },
     });
     if (!kendaraan) {
-      throw new NotFoundException(`Kendaraan dengan ID "${id}" tidak ditemukan`);
+      throw new NotFoundException(
+        `Kendaraan dengan ID "${id}" tidak ditemukan`,
+      );
     }
     return kendaraan;
   }

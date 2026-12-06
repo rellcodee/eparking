@@ -4,11 +4,12 @@ import {
   Logger,
   NotFoundException,
 } from '@nestjs/common';
-import { Prisma } from '@prisma/client';
+import { Prisma, RoleUser, TipeNotifikasi } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { BookingService } from '../booking/booking.service';
 import { TarifService } from '../tarif/tarif.service';
 import { AreaParkirService } from '../area-parkir/area-parkir.service';
+import { NotifikasiService } from '../notifikasi/notifikasi.service';
 import { CheckInBookingDto } from './dto/checkin-booking.dto';
 import { CheckInGoShowDto } from './dto/checkin-goshow.dto';
 import { CheckOutDto } from './dto/checkout.dto';
@@ -27,7 +28,8 @@ export class TransaksiService {
     private readonly bookingService: BookingService,
     private readonly tarifService: TarifService,
     private readonly areaParkirService: AreaParkirService,
-  ) { }
+    private readonly notifikasiService: NotifikasiService,
+  ) {}
 
   /**
    * Skenario Pre-Book (Digital): Check-in via Scan QR / Kode Booking
@@ -60,13 +62,21 @@ export class TransaksiService {
       },
     });
 
-    // 3. Catat ke tb_log_aktivitas
-    await this.prisma.tb_log_aktivitas.create({
-      data: {
-        id_user: idPetugas,
-        aktivitas: `Check-in Pre-Book: ${booking.plat_nomor} (${booking.kode_booking}) di area ${booking.nama_area}`,
-      },
-    });
+    // 3. Catat ke tb_log_aktivitas & kirim notifikasi check-in ke Customer
+    await Promise.all([
+      this.prisma.tb_log_aktivitas.create({
+        data: {
+          id_user: idPetugas,
+          aktivitas: `Check-in Pre-Book: ${booking.plat_nomor} (${booking.kode_booking}) di area ${booking.nama_area}`,
+        },
+      }),
+      this.notifikasiService.notifyUser(booking.id_user, {
+        judul: `Kendaraan Masuk — ${booking.plat_nomor}`,
+        pesan: `Check-in booking ${booking.kode_booking} berhasil di ${booking.nama_area}. Tiket parkir aktif.`,
+        tipe: TipeNotifikasi.info,
+        link: '/customer',
+      }),
+    ]);
 
     this.logger.log(
       `[Check-In Pre-Book] Tiket #${transaksi.id_parkir} terbit untuk ${booking.plat_nomor} oleh Petugas ID ${idPetugas}`,
@@ -82,12 +92,20 @@ export class TransaksiService {
    * Skenario Go-Show (Non-Digital): Pengendara umum tanpa aplikasi
    */
   async checkInGoShow(idPetugas: string, dto: CheckInGoShowDto) {
-    // 1. Verifikasi Kuota Area
+    // 1. Verifikasi Kuota Area & Jenis Kendaraan Diizinkan
     const area = await this.prisma.tb_area_parkir.findUnique({
       where: { id_area: dto.id_area },
     });
     if (!area) {
       throw new NotFoundException('Area parkir tidak ditemukan');
+    }
+    if (
+      !this.areaParkirService.isVehicleAllowedInArea(area, dto.jenis_kendaraan)
+    ) {
+      const allowedLabel = this.areaParkirService.formatAllowedTypesLabel(area);
+      throw new BadRequestException(
+        `Area "${area.nama_area}" hanya menerima kendaraan: ${allowedLabel}`,
+      );
     }
     if (area.terisi >= area.kapasitas) {
       throw new BadRequestException('Kapasitas area parkir sudah penuh');
@@ -108,6 +126,16 @@ export class TransaksiService {
           id_user: idPetugas,
         },
       });
+    } else if (
+      !this.areaParkirService.isVehicleAllowedInArea(
+        area,
+        kendaraan.jenis_kendaraan,
+      )
+    ) {
+      const allowedLabel = this.areaParkirService.formatAllowedTypesLabel(area);
+      throw new BadRequestException(
+        `Kendaraan ${kendaraan.plat_nomor} (${kendaraan.jenis_kendaraan}) tidak diizinkan masuk ke "${area.nama_area}" (khusus: ${allowedLabel})`,
+      );
     }
 
     // 3. Validasi: pastikan kendaraan tidak sedang berstatus 'masuk'
@@ -124,7 +152,7 @@ export class TransaksiService {
     }
 
     // 4. Tambah kuota terisi (+1) & terbitkan transaksi
-    const [_, transaksi] = await this.prisma.$transaction([
+    const [, transaksi] = await this.prisma.$transaction([
       this.prisma.tb_area_parkir.update({
         where: { id_area: area.id_area },
         data: { terisi: { increment: 1 } },
@@ -151,14 +179,21 @@ export class TransaksiService {
       }),
     ]);
 
-    // 5. Invalidate cache area & catat ke tb_log_aktivitas
+    // 5. Invalidate cache area, cek okupansi & catat ke tb_log_aktivitas
     await this.areaParkirService.invalidateAvailabilityCache();
-    await this.prisma.tb_log_aktivitas.create({
-      data: {
-        id_user: idPetugas,
-        aktivitas: `Check-in Go-Show: ${kendaraan.plat_nomor} di area ${area.nama_area}`,
-      },
-    });
+    await Promise.all([
+      this.prisma.tb_log_aktivitas.create({
+        data: {
+          id_user: idPetugas,
+          aktivitas: `Check-in Go-Show: ${kendaraan.plat_nomor} di area ${area.nama_area}`,
+        },
+      }),
+      this.notifikasiService.notifyIfAreaAlmostFull({
+        nama_area: area.nama_area,
+        terisi: area.terisi + 1,
+        kapasitas: area.kapasitas,
+      }),
+    ]);
 
     this.logger.log(
       `[Check-In Go-Show] Tiket #${transaksi.id_parkir} terbit untuk ${kendaraan.plat_nomor}`,
@@ -172,14 +207,16 @@ export class TransaksiService {
 
   /**
    * Skenario Check-Out & Kalkulasi Biaya Parkir Real-Time
+   * (Jika sudah lunas via QRIS HP Customer, langsung selesaikan keluar tanpa double charge)
    */
   async checkOut(idPetugas: string, dto: CheckOutDto) {
-    // 1. Cari data transaksi
+    // 1. Cari data transaksi + cek apakah sudah dibayar via QRIS
     const transaksi = await this.prisma.tb_transaksi.findUnique({
       where: { id_parkir: dto.id_parkir },
       include: {
         kendaraan: true,
         area_parkir: true,
+        pembayaran: { where: { status: 'paid' }, take: 1 },
       },
     });
 
@@ -187,7 +224,9 @@ export class TransaksiService {
       throw new NotFoundException('Data tiket parkir tidak ditemukan');
     }
     if (transaksi.status === 'keluar') {
-      throw new BadRequestException('Kendaraan ini sudah selesai check-out sebelumnya');
+      throw new BadRequestException(
+        'Kendaraan ini sudah selesai check-out sebelumnya',
+      );
     }
 
     // 2. Kalkulasi Durasi (Pembulatan ke atas / ceil jam, minimal 1 jam)
@@ -202,11 +241,28 @@ export class TransaksiService {
     );
 
     const tarifPerJam = Number(tarif.tarif_per_jam);
-    const biayaTotal = durasiJam * tarifPerJam;
+    const existingPaid = transaksi.pembayaran[0];
+    const biayaTotal = existingPaid
+      ? existingPaid.nominal
+      : durasiJam * tarifPerJam;
 
-    // 4. Update transaksi (status: keluar) dan kurangi kuota terisi (-1) secara transaksional
-    const [updatedTransaksi] = await this.prisma.$transaction([
-      this.prisma.tb_transaksi.update({
+    // 4. Update transaksi (status: keluar), catat pembayaran cash jika belum lunas, dan kurangi kuota (-1)
+    const updatedTransaksi = await this.prisma.$transaction(async (tx) => {
+      if (!existingPaid) {
+        await tx.tb_pembayaran.create({
+          data: {
+            id_parkir: transaksi.id_parkir,
+            order_id: `CASH-${transaksi.id_parkir.slice(0, 8).toUpperCase()}-${waktuKeluar}`,
+            metode: 'cash',
+            nominal: biayaTotal,
+            status: 'paid',
+            dibayar_di_gerbang: true,
+            waktu_bayar: new Date(waktuKeluar),
+          },
+        });
+      }
+
+      const updated = await tx.tb_transaksi.update({
         where: { id_parkir: transaksi.id_parkir },
         data: {
           waktu_keluar: new Date(waktuKeluar),
@@ -219,6 +275,7 @@ export class TransaksiService {
           kendaraan: true,
           tarif: true,
           area_parkir: true,
+          pembayaran: true,
           petugas: {
             select: {
               id_user: true,
@@ -227,34 +284,79 @@ export class TransaksiService {
             },
           },
         },
-      }),
-      this.prisma.tb_area_parkir.update({
-        where: { id_area: transaksi.id_area },
+      });
+
+      await tx.tb_area_parkir.updateMany({
+        where: { id_area: transaksi.id_area, terisi: { gt: 0 } },
+        data: { terisi: { decrement: 1 } },
+      });
+
+      return updated;
+    });
+
+    // 5. Invalidate cache area, catat log & kirim notifikasi
+    await this.areaParkirService.invalidateAvailabilityCache();
+    await Promise.all([
+      this.prisma.tb_log_aktivitas.create({
         data: {
-          terisi: {
-            decrement: 1,
-          },
+          id_user: idPetugas,
+          aktivitas: existingPaid
+            ? `Check-out (Sudah Lunas QRIS): ${transaksi.kendaraan.plat_nomor}`
+            : `Check-out Cash: ${transaksi.kendaraan.plat_nomor} (Durasi: ${durasiJam} Jam, Biaya: Rp ${biayaTotal.toLocaleString('id-ID')})`,
         },
       }),
+      ...(transaksi.kendaraan.id_user !== idPetugas
+        ? [
+            this.notifikasiService.notifyUser(transaksi.kendaraan.id_user, {
+              judul: `Parkir Selesai — ${transaksi.kendaraan.plat_nomor}`,
+              pesan: `Kendaraan telah keluar dari ${transaksi.area_parkir.nama_area} (${durasiJam} Jam • Rp ${biayaTotal.toLocaleString('id-ID')}).`,
+              tipe: TipeNotifikasi.payment,
+              link: '/customer',
+            }),
+          ]
+        : []),
+      ...(!existingPaid
+        ? [
+            this.notifikasiService.notifyRoles([RoleUser.owner], {
+              judul: `Pembayaran Tunai — ${transaksi.kendaraan.plat_nomor}`,
+              pesan: `Check-out di ${transaksi.area_parkir.nama_area} selesai sebesar Rp ${biayaTotal.toLocaleString('id-ID')}.`,
+              tipe: TipeNotifikasi.payment,
+              link: '/owner',
+            }),
+          ]
+        : []),
     ]);
-
-    // 5. Invalidate cache area & catat ke tb_log_aktivitas
-    await this.areaParkirService.invalidateAvailabilityCache();
-    await this.prisma.tb_log_aktivitas.create({
-      data: {
-        id_user: idPetugas,
-        aktivitas: `Check-out: ${transaksi.kendaraan.plat_nomor} (Durasi: ${durasiJam} Jam, Biaya: Rp ${biayaTotal.toLocaleString('id-ID')})`,
-      },
-    });
 
     this.logger.log(
       `[Check-Out Selesai] Tiket #${transaksi.id_parkir} - ${transaksi.kendaraan.plat_nomor}: Rp ${biayaTotal}`,
     );
 
     return {
-      message: 'Check-out berhasil. Pembayaran terkonfirmasi.',
+      message: existingPaid
+        ? 'Tiket sudah lunas sebelumnya. Check-out berhasil.'
+        : 'Check-out berhasil. Pembayaran terkonfirmasi.',
       data: updatedTransaksi,
     };
+  }
+
+  /**
+   * Daftar parkir aktif milik customer tertentu (untuk Self-Checkout di HP)
+   */
+  async getMyActiveParking(idUser: string) {
+    return this.prisma.tb_transaksi.findMany({
+      where: {
+        status: 'masuk',
+        kendaraan: { id_user: idUser },
+      },
+      include: {
+        kendaraan: true,
+        area_parkir: true,
+        pembayaran: {
+          orderBy: { created_at: 'desc' },
+        },
+      },
+      orderBy: { waktu_masuk: 'desc' },
+    });
   }
 
   /**
@@ -316,4 +418,3 @@ export class TransaksiService {
     return tx;
   }
 }
-

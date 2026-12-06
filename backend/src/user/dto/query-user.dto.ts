@@ -7,4 +7,3 @@ export class QueryUserDto extends PaginationQueryDto {
   @IsOptional()
   role?: RoleUser;
 }
-

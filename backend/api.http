@@ -386,3 +386,51 @@ GET {{baseUrl}}/laporan/rekap?startDate=2026-11-01&endDate=2026-11-30
 Authorization: Bearer {{ownerToken}}
 
 
+### ============================================================================
+### 9. MODUL PAYMENT (Cash Gerbang & QRIS Dinamis Midtrans)
+### ============================================================================
+
+### Lihat Parkir Aktif Milik Customer (Self-Checkout HP)
+# @name myActiveParking
+GET {{baseUrl}}/transaksi/my-active
+Authorization: Bearer {{customerToken}}
+
+###
+
+### Preview Tagihan Parkir (Petugas atau Customer)
+GET {{baseUrl}}/payment/preview/{{parkirMotorId}}
+Authorization: Bearer {{petugasToken}}
+
+###
+
+### Generate QRIS Dinamis Midtrans (Di Gerbang oleh Petugas / Di HP oleh Customer)
+# @name createQris
+POST {{baseUrl}}/payment/qris
+Authorization: Bearer {{petugasToken}}
+Content-Type: application/json
+
+{
+  "id_parkir": "{{parkirMotorId}}"
+}
+
+###
+
+@orderId = {{createQris.response.body.data.order_id}}
+
+### Polling Status Pembayaran (Active Check ke Server Midtrans tanpa Ngrok!)
+GET {{baseUrl}}/payment/status/{{orderId}}
+Authorization: Bearer {{petugasToken}}
+
+###
+
+### Pembayaran Cash di Gerbang (Otomatis Lunas & Check-Out)
+POST {{baseUrl}}/payment/cash
+Authorization: Bearer {{petugasToken}}
+Content-Type: application/json
+
+{
+  "id_parkir": "{{parkirMotorId}}"
+}
+
+
+

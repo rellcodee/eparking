@@ -8,4 +8,3 @@ import { AreaParkirController } from './area-parkir.controller';
   exports: [AreaParkirService],
 })
 export class AreaParkirModule {}
-

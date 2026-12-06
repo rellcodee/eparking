@@ -11,4 +11,3 @@ export class UpdateTarifDto {
   @IsOptional()
   tarif_per_jam?: number;
 }
-

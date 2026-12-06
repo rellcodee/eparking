@@ -5,4 +5,3 @@ export class CheckInBookingDto {
   @IsNotEmpty()
   kode_booking: string;
 }
-

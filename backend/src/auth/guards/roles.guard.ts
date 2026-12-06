@@ -23,8 +23,8 @@ export class RolesGuard implements CanActivate {
       return true;
     }
 
-    const request = context.switchToHttp().getRequest();
-    const user = request.user as AuthUser | undefined;
+    const request = context.switchToHttp().getRequest<{ user?: AuthUser }>();
+    const user = request.user;
 
     if (!user || !requiredRoles.includes(user.role)) {
       throw new ForbiddenException(
@@ -35,4 +35,3 @@ export class RolesGuard implements CanActivate {
     return true;
   }
 }
-

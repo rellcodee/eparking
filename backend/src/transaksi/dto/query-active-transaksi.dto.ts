@@ -6,4 +6,3 @@ export class QueryActiveTransaksiDto extends PaginationQueryDto {
   @IsOptional()
   id_area?: string;
 }
-

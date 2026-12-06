@@ -8,4 +8,3 @@ import { LogAktivitasController } from './log-aktivitas.controller';
   exports: [LogAktivitasService],
 })
 export class LogAktivitasModule {}
-

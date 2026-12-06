@@ -10,4 +10,3 @@ export class CreateTarifDto {
   @Min(0, { message: 'Tarif per jam tidak boleh negatif' })
   tarif_per_jam: number;
 }
-

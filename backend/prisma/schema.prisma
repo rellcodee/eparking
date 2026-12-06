@@ -25,6 +25,25 @@ enum StatusTransaksi {
   keluar
 }
 
+enum MetodePembayaran {
+  cash
+  qris
+}
+
+enum StatusPembayaran {
+  pending
+  paid
+  expired
+  failed
+}
+
+enum TipeNotifikasi {
+  info
+  success
+  warning
+  payment
+}
+
 // 2. Skema Tabel Utama (Standar UKK SPK RPL + Go-Digital)
 
 model tb_user {
@@ -39,16 +58,18 @@ model tb_user {
   kendaraan     tb_kendaraan[]
   transaksi     tb_transaksi[]
   log_aktivitas tb_log_aktivitas[]
+  notifikasi    tb_notifikasi[]
 }
 
 model tb_area_parkir {
-  id_area       String             @id @default(uuid())
-  nama_area     String          @db.VarChar(100)
-  kapasitas     Int
-  terisi        Int             @default(0)
+  id_area         String         @id @default(uuid())
+  nama_area       String         @db.VarChar(100)
+  kapasitas       Int
+  terisi          Int            @default(0)
+  jenis_diizinkan Json?
 
   // Relasi
-  transaksi     tb_transaksi[]
+  transaksi       tb_transaksi[]
 }
 
 model tb_tarif {
@@ -90,6 +111,26 @@ model tb_transaksi {
   tarif         tb_tarif?       @relation(fields: [id_tarif], references: [id_tarif])
   petugas       tb_user         @relation(fields: [id_user], references: [id_user])
   area_parkir   tb_area_parkir  @relation(fields: [id_area], references: [id_area])
+  pembayaran    tb_pembayaran[]
+}
+
+model tb_pembayaran {
+  id_pembayaran       String            @id @default(uuid())
+  id_parkir           String
+  order_id            String            @unique @db.VarChar(100)
+  metode              MetodePembayaran
+  nominal             Int
+  uang_diterima       Int?
+  kembalian           Int?
+  status              StatusPembayaran  @default(pending)
+  qr_string           String?           @db.Text
+  payment_url         String?           @db.Text
+  dibayar_di_gerbang  Boolean           @default(true)
+  waktu_bayar         DateTime?
+  created_at          DateTime          @default(now())
+
+  // Relasi
+  transaksi           tb_transaksi      @relation(fields: [id_parkir], references: [id_parkir])
 }
 
 model tb_log_aktivitas {
@@ -100,5 +141,21 @@ model tb_log_aktivitas {
 
   // Relasi
   user            tb_user       @relation(fields: [id_user], references: [id_user])
+}
+
+model tb_notifikasi {
+  id_notifikasi   String          @id @default(uuid())
+  id_user         String
+  judul           String          @db.VarChar(120)
+  pesan           String          @db.Text
+  tipe            TipeNotifikasi  @default(info)
+  link            String?         @db.VarChar(255)
+  is_read         Boolean         @default(false)
+  created_at      DateTime        @default(now())
+
+  // Relasi
+  user            tb_user         @relation(fields: [id_user], references: [id_user], onDelete: Cascade)
+
+  @@index([id_user, is_read, created_at])
 }
 

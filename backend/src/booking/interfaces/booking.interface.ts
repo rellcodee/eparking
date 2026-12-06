@@ -11,4 +11,3 @@ export interface ActiveBooking {
   waktu_booking: string;
   expires_at: number; // epoch ms
 }
-

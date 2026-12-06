@@ -30,4 +30,3 @@ export function buildPaginationMeta(
     total_pages: Math.ceil(total / limit),
   };
 }
-

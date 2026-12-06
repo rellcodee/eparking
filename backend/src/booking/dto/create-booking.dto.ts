@@ -9,4 +9,3 @@ export class CreateBookingDto {
   @IsNotEmpty()
   id_area: string;
 }
-

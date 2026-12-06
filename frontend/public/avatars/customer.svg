@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="none">
+  <defs>
+    <radialGradient id="bgGrad" cx="50%" cy="40%" r="70%">
+      <stop offset="0%" stop-color="#E8FCEC" />
+      <stop offset="100%" stop-color="#D5F6DD" />
+    </radialGradient>
+    <linearGradient id="skinGrad" x1="128" y1="68" x2="128" y2="178" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#F2BF9B" />
+      <stop offset="100%" stop-color="#DF9E76" />
+    </linearGradient>
+    <linearGradient id="jacketGrad" x1="128" y1="168" x2="128" y2="256" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#05B517" />
+      <stop offset="100%" stop-color="#00880D" />
+    </linearGradient>
+    <linearGradient id="hairGrad" x1="128" y1="36" x2="128" y2="120" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#2D3748" />
+      <stop offset="100%" stop-color="#1A202C" />
+    </linearGradient>
+  </defs>
+
+  <!-- Mint Backdrop -->
+  <rect width="256" height="256" fill="url(#bgGrad)" />
+
+  <!-- Shoulders & Casual Green Zip Jacket -->
+  <path d="M40 256C44 202 78 176 128 176C178 176 212 202 216 256H40Z" fill="url(#jacketGrad)" />
+  <!-- Inner Crisp White Tee -->
+  <path d="M104 176L128 228L152 176H104Z" fill="#FFFFFF" />
+  <!-- Jacket Collar -->
+  <path d="M98 178L116 218L104 222L88 184L98 178Z" fill="#009411" />
+  <path d="M158 178L140 218L152 222L168 184L158 178Z" fill="#009411" />
+
+  <!-- Neck -->
+  <rect x="112" y="148" width="32" height="36" rx="14" fill="#DC9870" />
+  <path d="M112 158C122 165 134 165 144 158V148H112V158Z" fill="#C9835C" opacity="0.55" />
+
+  <!-- Ears -->
+  <circle cx="84" cy="115" r="10.5" fill="#E3A37B" />
+  <circle cx="172" cy="115" r="10.5" fill="#E3A37B" />
+
+  <!-- Head -->
+  <rect x="86" y="66" width="84" height="94" rx="42" fill="url(#skinGrad)" />
+
+  <!-- Hair (Friendly Modern Cut) -->
+  <path d="M84 106C82 70 98 40 130 40C160 40 174 64 172 106C169 86 158 76 144 74C126 71 108 75 94 84C88 88 86 96 84 106Z" fill="url(#hairGrad)" />
+  <path d="M102 52C116 42 142 42 158 54C144 48 122 48 102 52Z" fill="#3B475C" opacity="0.6" />
+
+  <!-- Eyebrows -->
+  <path d="M101 97C105 94 112 94 116 96" stroke="#2D3748" stroke-width="4.2" stroke-linecap="round" />
+  <path d="M140 96C144 94 151 94 155 97" stroke="#2D3748" stroke-width="4.2" stroke-linecap="round" />
+
+  <!-- Eyes -->
+  <ellipse cx="109" cy="110" rx="4.6" ry="6.2" fill="#1E293B" />
+  <ellipse cx="147" cy="110" rx="4.6" ry="6.2" fill="#1E293B" />
+  <circle cx="110.5" cy="108" r="1.4" fill="#FFFFFF" opacity="0.85" />
+  <circle cx="148.5" cy="108" r="1.4" fill="#FFFFFF" opacity="0.85" />
+
+  <!-- Nose -->
+  <path d="M128 110V123C128 125 125 126.5 123.5 126" stroke="#C9835C" stroke-width="3.2" stroke-linecap="round" />
+
+  <!-- Warm Smile -->
+  <path d="M114 134C118 142 138 142 142 134H114Z" fill="#FFFFFF" />
+  <path d="M114 134C118 142 138 142 142 134" stroke="#B96E4B" stroke-width="2" stroke-linecap="round" />
+</svg>
+

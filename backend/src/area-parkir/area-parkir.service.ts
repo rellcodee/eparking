@@ -6,12 +6,24 @@ import {
 } from '@nestjs/common';
 import { CACHE_MANAGER } from '@nestjs/cache-manager';
 import type { Cache } from 'cache-manager';
+import { JenisKendaraan, Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateAreaParkirDto } from './dto/create-area-parkir.dto';
 import { UpdateAreaParkirDto } from './dto/update-area-parkir.dto';
 
 export const AREA_CACHE_KEY = 'AREA_AVAILABILITY';
 const AREA_CACHE_TTL_MS = 5000; // 5 Detik untuk proteksi query saat traffic tinggi
+const ALL_VEHICLE_TYPES: JenisKendaraan[] = [
+  JenisKendaraan.motor,
+  JenisKendaraan.mobil,
+  JenisKendaraan.lainnya,
+];
+
+const VEHICLE_LABEL_ID: Record<JenisKendaraan, string> = {
+  motor: 'Motor',
+  mobil: 'Mobil',
+  lainnya: 'Lainnya (Bus/Truk)',
+};
 
 @Injectable()
 export class AreaParkirService {
@@ -19,6 +31,44 @@ export class AreaParkirService {
     private readonly prisma: PrismaService,
     @Inject(CACHE_MANAGER) private readonly cacheManager: Cache,
   ) {}
+
+  normalizeAllowedTypes(raw: unknown): JenisKendaraan[] {
+    if (!Array.isArray(raw)) {
+      return [...ALL_VEHICLE_TYPES];
+    }
+    const valid = Array.from(
+      new Set(
+        raw.filter((v): v is JenisKendaraan =>
+          ALL_VEHICLE_TYPES.includes(v as JenisKendaraan),
+        ),
+      ),
+    );
+    return valid.length > 0 ? valid : [...ALL_VEHICLE_TYPES];
+  }
+
+  isVehicleAllowedInArea(
+    area: { jenis_diizinkan?: unknown },
+    jenis: JenisKendaraan,
+  ): boolean {
+    const allowed = this.normalizeAllowedTypes(area.jenis_diizinkan);
+    return allowed.includes(jenis);
+  }
+
+  formatAllowedTypesLabel(area: { jenis_diizinkan?: unknown }): string {
+    return this.normalizeAllowedTypes(area.jenis_diizinkan)
+      .map((t) => VEHICLE_LABEL_ID[t])
+      .join(', ');
+  }
+
+  private formatArea<
+    T extends { kapasitas: number; terisi: number; jenis_diizinkan?: unknown },
+  >(area: T) {
+    return {
+      ...area,
+      jenis_diizinkan: this.normalizeAllowedTypes(area.jenis_diizinkan),
+      tersedia: Math.max(0, area.kapasitas - area.terisi),
+    };
+  }
 
   /**
    * Membuat area/blok parkir baru (Admin)
@@ -29,36 +79,41 @@ export class AreaParkirService {
       where: { nama_area: namaArea },
     });
     if (existing) {
-      throw new BadRequestException(`Area parkir "${namaArea}" sudah terdaftar`);
+      throw new BadRequestException(
+        `Area parkir "${namaArea}" sudah terdaftar`,
+      );
     }
+
+    const allowedTypes = this.normalizeAllowedTypes(dto.jenis_diizinkan);
 
     const area = await this.prisma.tb_area_parkir.create({
       data: {
         nama_area: namaArea,
         kapasitas: dto.kapasitas,
         terisi: 0,
+        jenis_diizinkan: allowedTypes,
       },
     });
 
     await this.prisma.tb_log_aktivitas.create({
       data: {
         id_user: idAdmin,
-        aktivitas: `Menambahkan area parkir "${area.nama_area}" (Kapasitas: ${area.kapasitas})`,
+        aktivitas: `Menambahkan area parkir "${area.nama_area}" (Kapasitas: ${area.kapasitas}, Khusus: ${this.formatAllowedTypesLabel(area)})`,
       },
     });
 
     await this.invalidateAvailabilityCache();
-    return {
-      ...area,
-      tersedia: area.kapasitas - area.terisi,
-    };
+    return this.formatArea(area);
   }
 
   /**
    * Mengambil seluruh area parkir beserta sisa slot tersedia (memakai cache 5 detik)
    */
   async findAll() {
-    const cached = await this.cacheManager.get<any[]>(AREA_CACHE_KEY);
+    const cached =
+      await this.cacheManager.get<
+        ReturnType<AreaParkirService['formatArea']>[]
+      >(AREA_CACHE_KEY);
     if (cached) {
       return cached;
     }
@@ -67,10 +122,7 @@ export class AreaParkirService {
       orderBy: { nama_area: 'asc' },
     });
 
-    const formatted = areas.map((area) => ({
-      ...area,
-      tersedia: Math.max(0, area.kapasitas - area.terisi),
-    }));
+    const formatted = areas.map((area) => this.formatArea(area));
 
     await this.cacheManager.set(AREA_CACHE_KEY, formatted, AREA_CACHE_TTL_MS);
     return formatted;
@@ -84,12 +136,11 @@ export class AreaParkirService {
       where: { id_area: id },
     });
     if (!area) {
-      throw new NotFoundException(`Area parkir dengan ID "${id}" tidak ditemukan`);
+      throw new NotFoundException(
+        `Area parkir dengan ID "${id}" tidak ditemukan`,
+      );
     }
-    return {
-      ...area,
-      tersedia: Math.max(0, area.kapasitas - area.terisi),
-    };
+    return this.formatArea(area);
   }
 
   /**
@@ -120,21 +171,24 @@ export class AreaParkirService {
       data: {
         nama_area: dto.nama_area ? dto.nama_area.trim() : undefined,
         kapasitas: dto.kapasitas,
+        jenis_diizinkan:
+          dto.jenis_diizinkan !== undefined
+            ? (this.normalizeAllowedTypes(
+                dto.jenis_diizinkan,
+              ) as unknown as Prisma.InputJsonValue)
+            : undefined,
       },
     });
 
     await this.prisma.tb_log_aktivitas.create({
       data: {
         id_user: idAdmin,
-        aktivitas: `Mengubah area parkir "${updated.nama_area}" (Kapasitas: ${updated.kapasitas})`,
+        aktivitas: `Mengubah area parkir "${updated.nama_area}" (Kapasitas: ${updated.kapasitas}, Khusus: ${this.formatAllowedTypesLabel(updated)})`,
       },
     });
 
     await this.invalidateAvailabilityCache();
-    return {
-      ...updated,
-      tersedia: Math.max(0, updated.kapasitas - updated.terisi),
-    };
+    return this.formatArea(updated);
   }
 
   /**
@@ -180,4 +234,3 @@ export class AreaParkirService {
     await this.cacheManager.del(AREA_CACHE_KEY);
   }
 }
-

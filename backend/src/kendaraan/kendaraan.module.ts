@@ -8,4 +8,3 @@ import { KendaraanController } from './kendaraan.controller';
   exports: [KendaraanService],
 })
 export class KendaraanModule {}
-

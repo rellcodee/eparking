@@ -8,4 +8,3 @@ import { TarifController } from './tarif.controller';
   exports: [TarifService],
 })
 export class TarifModule {}
-

@@ -110,8 +110,11 @@ export class UserService {
     if (!user) {
       throw new NotFoundException(`User dengan ID ${id} tidak ditemukan`);
     }
-    const { password, ...result } = user;
-    return result;
+    const safeUser: Omit<typeof user, 'password'> & { password?: string } = {
+      ...user,
+    };
+    delete safeUser.password;
+    return safeUser;
   }
 
   /**

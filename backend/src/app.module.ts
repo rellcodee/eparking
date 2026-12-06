@@ -11,12 +11,15 @@ import { BookingModule } from './booking/booking.module';
 import { TransaksiModule } from './transaksi/transaksi.module';
 import { LogAktivitasModule } from './log-aktivitas/log-aktivitas.module';
 import { LaporanModule } from './laporan/laporan.module';
+import { PaymentModule } from './payment/payment.module';
+import { NotifikasiModule } from './notifikasi/notifikasi.module';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
 
 @Module({
   imports: [
     PrismaModule,
+    NotifikasiModule,
     CacheModule.register({
       isGlobal: true,
       ttl: 1800000, // 30 Menit dalam ms
@@ -31,6 +34,7 @@ import { AppService } from './app.service';
     TransaksiModule,
     LogAktivitasModule,
     LaporanModule,
+    PaymentModule,
   ],
   controllers: [AppController],
   providers: [AppService],

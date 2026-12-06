@@ -69,7 +69,13 @@ async function main() {
         nama_area: 'Blok A - Ground Floor (Mobil & Motor)',
         kapasitas: 20,
         terisi: 0,
+        jenis_diizinkan: [JenisKendaraan.mobil, JenisKendaraan.motor],
       },
+    });
+  } else if (!existingAreaA.jenis_diizinkan) {
+    await prisma.tb_area_parkir.update({
+      where: { id_area: existingAreaA.id_area },
+      data: { jenis_diizinkan: [JenisKendaraan.mobil, JenisKendaraan.motor] },
     });
   }
 
@@ -82,7 +88,13 @@ async function main() {
         nama_area: 'Blok B - Basement (Khusus Mobil)',
         kapasitas: 30,
         terisi: 0,
+        jenis_diizinkan: [JenisKendaraan.mobil],
       },
+    });
+  } else if (!existingAreaB.jenis_diizinkan) {
+    await prisma.tb_area_parkir.update({
+      where: { id_area: existingAreaB.id_area },
+      data: { jenis_diizinkan: [JenisKendaraan.mobil] },
     });
   }
 

@@ -18,4 +18,3 @@ export class UpdateUserDto {
   @IsOptional()
   status_aktif?: boolean;
 }
-

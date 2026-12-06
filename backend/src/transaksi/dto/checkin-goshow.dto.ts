@@ -22,4 +22,3 @@ export class CheckInGoShowDto {
   @IsNotEmpty()
   id_area: string;
 }
-

@@ -20,5 +20,13 @@ export class LaporanController {
   getRekap(@Query() query: QueryLaporanDto) {
     return this.laporanService.getRekap(query);
   }
-}
 
+  /**
+   * GET /laporan/export
+   * Mengambil seluruh data transaksi & ringkasan tanpa paginasi untuk ekspor .xlsx / .pdf
+   */
+  @Get('export')
+  getExportData(@Query() query: QueryLaporanDto) {
+    return this.laporanService.getExportData(query);
+  }
+}

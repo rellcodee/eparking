@@ -5,4 +5,3 @@ export class CheckOutDto {
   @IsNotEmpty()
   id_parkir: string;
 }
-

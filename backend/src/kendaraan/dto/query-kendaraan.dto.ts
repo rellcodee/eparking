@@ -11,4 +11,3 @@ export class QueryKendaraanDto extends PaginationQueryDto {
   @IsOptional()
   jenis_kendaraan?: JenisKendaraan;
 }
-

@@ -77,4 +77,3 @@ export class TarifController {
     return this.tarifService.remove(id, user.id_user);
   }
 }
-

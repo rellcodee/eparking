@@ -13,4 +13,3 @@ export interface AuthUser {
   role: RoleUser;
   nama_lengkap: string;
 }
-

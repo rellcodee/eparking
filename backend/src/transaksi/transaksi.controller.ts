@@ -22,7 +22,7 @@ import type { AuthUser } from '../auth/interfaces/auth-user.interface';
 @Controller('transaksi')
 @UseGuards(JwtAuthGuard, RolesGuard)
 export class TransaksiController {
-  constructor(private readonly transaksiService: TransaksiService) { }
+  constructor(private readonly transaksiService: TransaksiService) {}
 
   /**
    * POST /transaksi/checkin-booking
@@ -56,11 +56,18 @@ export class TransaksiController {
    */
   @Post('checkout')
   @Roles(RoleUser.petugas, RoleUser.admin)
-  async checkOut(
-    @Body() dto: CheckOutDto,
-    @CurrentUser() user: AuthUser,
-  ) {
+  async checkOut(@Body() dto: CheckOutDto, @CurrentUser() user: AuthUser) {
     return this.transaksiService.checkOut(user.id_user, dto);
+  }
+
+  /**
+   * GET /transaksi/my-active
+   * Melihat kendaraan milik customer yang saat ini sedang parkir (Self-Checkout HP)
+   */
+  @Get('my-active')
+  @Roles(RoleUser.customer)
+  async getMyActive(@CurrentUser() user: AuthUser) {
+    return this.transaksiService.getMyActiveParking(user.id_user);
   }
 
   /**

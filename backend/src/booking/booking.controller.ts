@@ -28,10 +28,7 @@ export class BookingController {
    */
   @Post()
   @Roles(RoleUser.customer)
-  async create(
-    @Body() dto: CreateBookingDto,
-    @CurrentUser() user: AuthUser,
-  ) {
+  async create(@Body() dto: CreateBookingDto, @CurrentUser() user: AuthUser) {
     return this.bookingService.createBooking(user.id_user, dto);
   }
 
@@ -41,10 +38,7 @@ export class BookingController {
    */
   @Get(':code')
   @Roles(RoleUser.customer, RoleUser.petugas, RoleUser.admin)
-  async getByCode(
-    @Param('code') code: string,
-    @CurrentUser() user: AuthUser,
-  ) {
+  async getByCode(@Param('code') code: string, @CurrentUser() user: AuthUser) {
     const booking = await this.bookingService.getBookingByCode(code);
     if (user.role === RoleUser.customer && booking.id_user !== user.id_user) {
       throw new ForbiddenException('Anda tidak memiliki akses ke booking ini');
@@ -58,10 +52,7 @@ export class BookingController {
    */
   @Delete(':code')
   @Roles(RoleUser.customer)
-  async cancel(
-    @Param('code') code: string,
-    @CurrentUser() user: AuthUser,
-  ) {
+  async cancel(@Param('code') code: string, @CurrentUser() user: AuthUser) {
     return this.bookingService.cancelBooking(code, user.id_user);
   }
 }

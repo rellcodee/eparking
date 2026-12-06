@@ -1,4 +1,10 @@
-import { IsBoolean, IsEnum, IsNotEmpty, IsOptional, IsString } from 'class-validator';
+import {
+  IsBoolean,
+  IsEnum,
+  IsNotEmpty,
+  IsOptional,
+  IsString,
+} from 'class-validator';
 import { RoleUser } from '@prisma/client';
 
 export class CreateUserDto {
@@ -22,4 +28,3 @@ export class CreateUserDto {
   @IsOptional()
   status_aktif?: boolean;
 }
-

@@ -47,4 +47,3 @@ export class QueryLaporanDto {
   @IsOptional()
   limit?: number = 20;
 }
-

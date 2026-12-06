@@ -9,8 +9,10 @@ import {
 import { CACHE_MANAGER } from '@nestjs/cache-manager';
 import type { Cache } from 'cache-manager';
 import { Cron, CronExpression } from '@nestjs/schedule';
+import { TipeNotifikasi } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { AreaParkirService } from '../area-parkir/area-parkir.service';
+import { NotifikasiService } from '../notifikasi/notifikasi.service';
 import { CreateBookingDto } from './dto/create-booking.dto';
 import { ActiveBooking } from './interfaces/booking.interface';
 
@@ -26,6 +28,7 @@ export class BookingService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly areaParkirService: AreaParkirService,
+    private readonly notifikasiService: NotifikasiService,
     @Inject(CACHE_MANAGER) private readonly cacheManager: Cache,
   ) {}
 
@@ -44,12 +47,23 @@ export class BookingService {
       throw new ForbiddenException('Kendaraan ini bukan milik Anda');
     }
 
-    // 2. Verifikasi Area Parkir & Ketersediaan Kuota
+    // 2. Verifikasi Area Parkir, Jenis Kendaraan Diizinkan & Ketersediaan Kuota
     const area = await this.prisma.tb_area_parkir.findUnique({
       where: { id_area: dto.id_area },
     });
     if (!area) {
       throw new NotFoundException('Area parkir tidak ditemukan');
+    }
+    if (
+      !this.areaParkirService.isVehicleAllowedInArea(
+        area,
+        kendaraan.jenis_kendaraan,
+      )
+    ) {
+      const allowedLabel = this.areaParkirService.formatAllowedTypesLabel(area);
+      throw new BadRequestException(
+        `Area "${area.nama_area}" hanya menerima kendaraan: ${allowedLabel}`,
+      );
     }
     if (area.terisi >= area.kapasitas) {
       throw new BadRequestException('Kapasitas area parkir sudah penuh');
@@ -127,6 +141,20 @@ export class BookingService {
       BOOKING_TTL_MS,
     );
     this.activeBookings.set(kodeBooking, bookingPayload);
+
+    await Promise.all([
+      this.notifikasiService.notifyUser(idUser, {
+        judul: `Booking Berhasil — ${kodeBooking}`,
+        pesan: `Slot parkir di ${area.nama_area} ditahan untuk ${kendaraan.plat_nomor}. Silakan check-in dalam 30 menit.`,
+        tipe: TipeNotifikasi.success,
+        link: '/customer/booking',
+      }),
+      this.notifikasiService.notifyIfAreaAlmostFull({
+        nama_area: area.nama_area,
+        terisi: area.terisi + 1,
+        kapasitas: area.kapasitas,
+      }),
+    ]);
 
     this.logger.log(
       `[Booking Created] ${kodeBooking} untuk ${kendaraan.plat_nomor} di area ${area.nama_area}. Slot terisi: ${area.terisi + 1}/${area.kapasitas}`,
@@ -209,6 +237,18 @@ export class BookingService {
       },
     });
     await this.areaParkirService.invalidateAvailabilityCache();
+
+    const isCanceled = reason.toLowerCase().includes('batal');
+    await this.notifikasiService.notifyUser(booking.id_user, {
+      judul: isCanceled
+        ? `Booking ${booking.kode_booking} Dibatalkan`
+        : `Booking ${booking.kode_booking} Kedaluwarsa`,
+      pesan: isCanceled
+        ? `Booking ${booking.plat_nomor} di ${booking.nama_area} berhasil dibatalkan. Kuota slot telah dilepas.`
+        : `Reservasi ${booking.plat_nomor} di ${booking.nama_area} berakhir (${reason}).`,
+      tipe: TipeNotifikasi.warning,
+      link: '/customer/booking',
+    });
 
     this.logger.warn(
       `[Booking Released] ${booking.kode_booking} (${reason}). Kuota area ${booking.id_area} dikembalikan 1.`,

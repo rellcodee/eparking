@@ -8,4 +8,3 @@ import { LaporanController } from './laporan.controller';
   exports: [LaporanService],
 })
 export class LaporanModule {}
-

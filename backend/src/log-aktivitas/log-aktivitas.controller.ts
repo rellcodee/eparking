@@ -21,4 +21,3 @@ export class LogAktivitasController {
     return this.logAktivitasService.findAll(query);
   }
 }
-

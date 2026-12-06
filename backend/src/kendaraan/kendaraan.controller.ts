@@ -32,10 +32,7 @@ export class KendaraanController {
    */
   @Post()
   @Roles(RoleUser.customer, RoleUser.admin)
-  create(
-    @Body() dto: CreateKendaraanDto,
-    @CurrentUser() user: AuthUser,
-  ) {
+  create(@Body() dto: CreateKendaraanDto, @CurrentUser() user: AuthUser) {
     // Customer tidak boleh mendaftarkan mobil ke akun orang lain
     const targetDto: CreateKendaraanDto =
       user.role === RoleUser.admin ? dto : { ...dto, id_user: user.id_user };

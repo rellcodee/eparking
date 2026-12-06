@@ -102,7 +102,10 @@ export class TarifService {
   async update(id: string, dto: UpdateTarifDto, idAdmin: string) {
     const existing = await this.findOne(id);
 
-    if (dto.jenis_kendaraan && dto.jenis_kendaraan !== existing.jenis_kendaraan) {
+    if (
+      dto.jenis_kendaraan &&
+      dto.jenis_kendaraan !== existing.jenis_kendaraan
+    ) {
       const duplicate = await this.prisma.tb_tarif.findFirst({
         where: { jenis_kendaraan: dto.jenis_kendaraan },
       });
@@ -159,4 +162,3 @@ export class TarifService {
     return deleted;
   }
 }
-

@@ -146,7 +146,7 @@ export class AuthService {
    */
   async logout(user: AuthUser, token?: string) {
     if (token) {
-      const decoded = this.jwtService.decode(token) as { exp?: number } | null;
+      const decoded = this.jwtService.decode<{ exp?: number } | null>(token);
       const ttlMs = decoded?.exp
         ? Math.max(1000, decoded.exp * 1000 - Date.now())
         : 24 * 60 * 60 * 1000;
@@ -188,4 +188,3 @@ export class AuthService {
     return this.jwtService.sign(payload);
   }
 }
-

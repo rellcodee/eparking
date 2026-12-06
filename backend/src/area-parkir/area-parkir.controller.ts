@@ -29,10 +29,7 @@ export class AreaParkirController {
    */
   @Post()
   @Roles(RoleUser.admin)
-  create(
-    @Body() dto: CreateAreaParkirDto,
-    @CurrentUser() user: AuthUser,
-  ) {
+  create(@Body() dto: CreateAreaParkirDto, @CurrentUser() user: AuthUser) {
     return this.areaParkirService.create(dto, user.id_user);
   }
 
@@ -80,4 +77,3 @@ export class AreaParkirController {
     return this.areaParkirService.remove(id, user.id_user);
   }
 }
-
