@@ -111,3 +111,160 @@ body {
     color: #000000 !important;
   }
 }
+
+/* ============================================================================
+   Premium Glassmorphism Auth Animations (eParking Login & Register)
+   ============================================================================ */
+@keyframes eparking-float-slow {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(14px, -18px, 0) scale(1.04);
+  }
+}
+
+@keyframes eparking-float-reverse {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(-16px, 14px, 0) scale(0.97);
+  }
+}
+
+@keyframes eparking-intro-logo {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 14px, 0) scale(0.84);
+  }
+  38% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1.03);
+  }
+  72% {
+    opacity: 1;
+    transform: translate3d(0, -4px, 0) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(0, -28px, 0) scale(0.92);
+  }
+}
+
+@keyframes eparking-intro-ring {
+  0% {
+    opacity: 0;
+    transform: scale(0.7);
+  }
+  40% {
+    opacity: 0.7;
+    transform: scale(1.08);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.45);
+  }
+}
+
+@keyframes eparking-glass-enter {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 22px, 0) scale(0.96);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes eparking-form-switch {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 10px, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes eparking-green-pulse {
+  0%,
+  100% {
+    box-shadow:
+      0 0 0 1px rgba(0, 170, 19, 0.16),
+      0 20px 60px -15px rgba(0, 170, 19, 0.18),
+      0 12px 32px -12px rgba(16, 24, 40, 0.08);
+  }
+  50% {
+    box-shadow:
+      0 0 0 1px rgba(0, 170, 19, 0.28),
+      0 24px 70px -12px rgba(0, 170, 19, 0.28),
+      0 14px 36px -12px rgba(16, 24, 40, 0.1);
+  }
+}
+
+.animate-eparking-float-slow {
+  animation: eparking-float-slow 11s ease-in-out infinite;
+}
+
+.animate-eparking-float-reverse {
+  animation: eparking-float-reverse 13s ease-in-out infinite;
+}
+
+.animate-eparking-intro-logo {
+  animation: eparking-intro-logo 1.25s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.animate-eparking-intro-ring {
+  animation: eparking-intro-ring 1.25s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.animate-eparking-glass-enter {
+  animation: eparking-glass-enter 0.65s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-eparking-glass-enter-delayed {
+  animation: eparking-glass-enter 0.65s cubic-bezier(0.22, 1, 0.36, 1) 0.78s both;
+}
+
+.animate-eparking-form-switch {
+  animation: eparking-form-switch 0.38s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-eparking-green-pulse {
+  animation: eparking-green-pulse 5s ease-in-out infinite;
+}
+
+@keyframes eparking-cursor-idle {
+  0%,
+  100% {
+    opacity: 0.85;
+    transform: scale(0.96);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.06);
+  }
+}
+
+.animate-eparking-cursor-idle {
+  animation: eparking-cursor-idle 4.5s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-eparking-float-slow,
+  .animate-eparking-float-reverse,
+  .animate-eparking-intro-logo,
+  .animate-eparking-intro-ring,
+  .animate-eparking-glass-enter,
+  .animate-eparking-glass-enter-delayed,
+  .animate-eparking-form-switch,
+  .animate-eparking-green-pulse,
+  .animate-eparking-cursor-idle {
+    animation: none !important;
+  }
+}
