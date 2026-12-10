@@ -1,4 +1,5 @@
 import {
+  ArrayMaxSize,
   ArrayMinSize,
   IsArray,
   IsEnum,
@@ -23,6 +24,9 @@ export class UpdateAreaParkirDto {
   @IsArray()
   @ArrayMinSize(1, {
     message: 'Pilih minimal 1 jenis kendaraan yang diizinkan',
+  })
+  @ArrayMaxSize(1, {
+    message: 'Pilih maksimal 1 jenis kendaraan yang diizinkan',
   })
   @IsEnum(JenisKendaraan, {
     each: true,

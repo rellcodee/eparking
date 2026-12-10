@@ -84,9 +84,23 @@ export default function OwnerDashboardPage() {
   );
   const [error, setError] = useState<string | null>(null);
 
-  const isDateRangeInvalid = Boolean(
-    preset === 'custom' && startDate && endDate && startDate > endDate,
-  );
+  const todayDate = toLocalDateInputValue(new Date());
+
+  const dateValidationError = useMemo(() => {
+    if (preset !== 'custom') return null;
+    if (
+      (startDate && startDate > todayDate) ||
+      (endDate && endDate > todayDate)
+    ) {
+      return 'Tanggal tidak boleh melebihi hari ini.';
+    }
+    if (startDate && endDate && startDate > endDate) {
+      return 'Tanggal mulai tidak boleh lebih besar dari tanggal akhir.';
+    }
+    return null;
+  }, [preset, startDate, endDate, todayDate]);
+
+  const isDateRangeInvalid = Boolean(dateValidationError);
 
   const buildFilterParams = useCallback(
     (includePagination: boolean) => {
@@ -184,7 +198,7 @@ export default function OwnerDashboardPage() {
 
     const areaName = areaFilter
       ? rekap?.okupansi_area.find((a) => a.id_area === areaFilter)?.nama_area ??
-        'Area Terpilih'
+      'Area Terpilih'
       : 'Semua Area Parkir';
 
     const statusLabel =
@@ -284,11 +298,10 @@ export default function OwnerDashboardPage() {
                   key={item.key}
                   type="button"
                   onClick={() => handlePresetChange(item.key)}
-                  className={`px-4 py-2 rounded-full text-xs font-bold border transition cursor-pointer ${
-                    preset === item.key
-                      ? 'bg-[#00AA13] text-white border-[#00AA13]'
-                      : 'bg-[#F5F6F8] text-slate-600 border-slate-200 hover:border-slate-300 hover:bg-white'
-                  }`}
+                  className={`px-4 py-2 rounded-full text-xs font-bold border transition cursor-pointer ${preset === item.key
+                    ? 'bg-[#00AA13] text-white border-[#00AA13]'
+                    : 'bg-[#F5F6F8] text-slate-600 border-slate-200 hover:border-slate-300 hover:bg-white'
+                    }`}
                 >
                   {item.label}
                 </button>
@@ -343,10 +356,11 @@ export default function OwnerDashboardPage() {
                       <input
                         type="date"
                         value={startDate}
-                        max={endDate || undefined}
+                        max={endDate && endDate < todayDate ? endDate : todayDate}
                         onChange={(e) => {
+                          const val = e.target.value;
                           setPage(1);
-                          setStartDate(e.target.value);
+                          setStartDate(val && val > todayDate ? todayDate : val);
                         }}
                         className="w-full pl-10 pr-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-xs font-semibold text-[#101828] outline-none focus:border-[#00AA13] focus:ring-2 focus:ring-[#00AA13]/15"
                       />
@@ -367,9 +381,11 @@ export default function OwnerDashboardPage() {
                         type="date"
                         value={endDate}
                         min={startDate || undefined}
+                        max={todayDate}
                         onChange={(e) => {
+                          const val = e.target.value;
                           setPage(1);
-                          setEndDate(e.target.value);
+                          setEndDate(val && val > todayDate ? todayDate : val);
                         }}
                         className="w-full pl-10 pr-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-xs font-semibold text-[#101828] outline-none focus:border-[#00AA13] focus:ring-2 focus:ring-[#00AA13]/15"
                       />
@@ -422,14 +438,10 @@ export default function OwnerDashboardPage() {
             </div>
           </div>
 
-          {(isDateRangeInvalid || error) && (
+          {(dateValidationError || error) && (
             <AlertBanner
               variant="error"
-              message={
-                isDateRangeInvalid
-                  ? 'Tanggal mulai tidak boleh lebih besar dari tanggal akhir.'
-                  : (error as string)
-              }
+              message={dateValidationError ?? (error as string)}
               onDismiss={error ? () => setError(null) : undefined}
             />
           )}
@@ -451,6 +463,7 @@ export default function OwnerDashboardPage() {
                 label="Transaksi Selesai"
                 value={rekap.ringkasan.total_transaksi_selesai}
                 suffix="kendaraan"
+                variant="green"
                 icon={<CheckCircle size={20} weight="duotone" />}
               />
               <StatCard
@@ -502,13 +515,12 @@ export default function OwnerDashboardPage() {
 
                     <div className="w-full h-2 rounded-full bg-slate-200 overflow-hidden">
                       <div
-                        className={`h-full rounded-full transition-all ${
-                          area.occupancy_rate_persen >= 85
-                            ? 'bg-red-500'
-                            : area.occupancy_rate_persen >= 60
-                              ? 'bg-amber-500'
-                              : 'bg-[#00AA13]'
-                        }`}
+                        className={`h-full rounded-full transition-all ${area.occupancy_rate_persen >= 85
+                          ? 'bg-red-500'
+                          : area.occupancy_rate_persen >= 60
+                            ? 'bg-amber-500'
+                            : 'bg-[#00AA13]'
+                          }`}
                         style={{
                           width: `${Math.min(100, area.occupancy_rate_persen)}%`,
                         }}

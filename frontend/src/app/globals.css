@@ -15,6 +15,10 @@
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 }
 
+html {
+  scroll-behavior: smooth;
+}
+
 body {
   background: var(--background);
   color: var(--foreground);
@@ -255,7 +259,53 @@ body {
   animation: eparking-cursor-idle 4.5s ease-in-out infinite;
 }
 
+/* Landing Hero Floating Badge Bobbing (Mengambang Halus GPU-accelerated) */
+@keyframes eparking-bob {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(0, -8px, 0);
+  }
+}
+
+.animate-eparking-bob {
+  animation: eparking-bob 4.2s ease-in-out infinite;
+  will-change: transform;
+}
+
+.animate-eparking-bob-delayed {
+  animation: eparking-bob 4.6s ease-in-out -2.1s infinite;
+  will-change: transform;
+}
+
+/* Smooth Infinite Left-Moving Marquee for Landing Offer Strip */
+@keyframes eparking-marquee-left {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+.animate-eparking-marquee {
+  display: flex;
+  width: max-content;
+  animation: eparking-marquee-left 28s linear infinite;
+  will-change: transform;
+}
+
+.eparking-marquee-group:hover .animate-eparking-marquee {
+  animation-play-state: paused;
+}
+
 @media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
   .animate-eparking-float-slow,
   .animate-eparking-float-reverse,
   .animate-eparking-intro-logo,
@@ -264,7 +314,10 @@ body {
   .animate-eparking-glass-enter-delayed,
   .animate-eparking-form-switch,
   .animate-eparking-green-pulse,
-  .animate-eparking-cursor-idle {
+  .animate-eparking-cursor-idle,
+  .animate-eparking-bob,
+  .animate-eparking-bob-delayed,
+  .animate-eparking-marquee {
     animation: none !important;
   }
 }

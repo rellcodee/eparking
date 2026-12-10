@@ -149,6 +149,7 @@ export default function AdminRingkasanPage() {
               label="Total Pengguna"
               value={totalUsers}
               suffix="akun"
+              variant="green"
               icon={<Users size={20} weight="duotone" />}
             />
             <StatCard
@@ -161,11 +162,13 @@ export default function AdminRingkasanPage() {
             <StatCard
               label="Kendaraan Tercatat"
               value={totalVehicles}
+              variant="green"
               suffix="unit"
               icon={<Car size={20} weight="duotone" />}
             />
             <StatCard
               label="Skema Tarif"
+              variant="green"
               value={tarifs.length}
               suffix="kategori"
               icon={<Tag size={20} weight="duotone" />}
@@ -252,9 +255,9 @@ export default function AdminRingkasanPage() {
                     const pct =
                       area.kapasitas > 0
                         ? Math.min(
-                            100,
-                            Math.round((area.terisi / area.kapasitas) * 100),
-                          )
+                          100,
+                          Math.round((area.terisi / area.kapasitas) * 100),
+                        )
                         : 0;
                     return (
                       <div key={area.id_area} className="space-y-1">
@@ -268,13 +271,12 @@ export default function AdminRingkasanPage() {
                         </div>
                         <div className="h-1.5 w-full rounded-full bg-slate-100 overflow-hidden">
                           <div
-                            className={`h-full rounded-full ${
-                              area.tersedia <= 0
-                                ? 'bg-red-500'
-                                : pct >= 80
-                                  ? 'bg-amber-500'
-                                  : 'bg-[#00AA13]'
-                            }`}
+                            className={`h-full rounded-full ${area.tersedia <= 0
+                              ? 'bg-red-500'
+                              : pct >= 80
+                                ? 'bg-amber-500'
+                                : 'bg-[#00AA13]'
+                              }`}
                             style={{ width: `${pct}%` }}
                           />
                         </div>

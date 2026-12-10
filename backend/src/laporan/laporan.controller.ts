@@ -10,10 +10,9 @@ import { Roles } from '../auth/decorators/roles.decorator';
 @UseGuards(JwtAuthGuard, RolesGuard)
 @Roles(RoleUser.owner, RoleUser.admin) // Owner untuk pantau omset, Admin untuk back-office
 export class LaporanController {
-  constructor(private readonly laporanService: LaporanService) {}
+  constructor(private readonly laporanService: LaporanService) { }
 
   /**
-   * GET /laporan/rekap
    * Rekap transaksi, pendapatan, dan okupansi area sesuai rentang waktu
    */
   @Get('rekap')

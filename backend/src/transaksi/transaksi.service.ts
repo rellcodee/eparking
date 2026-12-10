@@ -29,10 +29,10 @@ export class TransaksiService {
     private readonly tarifService: TarifService,
     private readonly areaParkirService: AreaParkirService,
     private readonly notifikasiService: NotifikasiService,
-  ) {}
+  ) { }
 
   /**
-   * Skenario Pre-Book (Digital): Check-in via Scan QR / Kode Booking
+   Check-in via Scan QR / Kode Booking
    */
   async checkInByBooking(idPetugas: string, dto: CheckInBookingDto) {
     // 1. Ambil data dari Cache & hapus status hold-slot
@@ -45,7 +45,7 @@ export class TransaksiService {
       data: {
         id_kendaraan: booking.id_kendaraan,
         id_area: booking.id_area,
-        id_user: idPetugas, // Petugas gate yang memproses
+        id_user: idPetugas,
         waktu_masuk: new Date(),
         status: 'masuk',
       },
@@ -307,23 +307,23 @@ export class TransaksiService {
       }),
       ...(transaksi.kendaraan.id_user !== idPetugas
         ? [
-            this.notifikasiService.notifyUser(transaksi.kendaraan.id_user, {
-              judul: `Parkir Selesai — ${transaksi.kendaraan.plat_nomor}`,
-              pesan: `Kendaraan telah keluar dari ${transaksi.area_parkir.nama_area} (${durasiJam} Jam • Rp ${biayaTotal.toLocaleString('id-ID')}).`,
-              tipe: TipeNotifikasi.payment,
-              link: '/customer',
-            }),
-          ]
+          this.notifikasiService.notifyUser(transaksi.kendaraan.id_user, {
+            judul: `Parkir Selesai — ${transaksi.kendaraan.plat_nomor}`,
+            pesan: `Kendaraan telah keluar dari ${transaksi.area_parkir.nama_area} (${durasiJam} Jam • Rp ${biayaTotal.toLocaleString('id-ID')}).`,
+            tipe: TipeNotifikasi.payment,
+            link: '/customer',
+          }),
+        ]
         : []),
       ...(!existingPaid
         ? [
-            this.notifikasiService.notifyRoles([RoleUser.owner], {
-              judul: `Pembayaran Tunai — ${transaksi.kendaraan.plat_nomor}`,
-              pesan: `Check-out di ${transaksi.area_parkir.nama_area} selesai sebesar Rp ${biayaTotal.toLocaleString('id-ID')}.`,
-              tipe: TipeNotifikasi.payment,
-              link: '/owner',
-            }),
-          ]
+          this.notifikasiService.notifyRoles([RoleUser.owner], {
+            judul: `Pembayaran Tunai — ${transaksi.kendaraan.plat_nomor}`,
+            pesan: `Check-out di ${transaksi.area_parkir.nama_area} selesai sebesar Rp ${biayaTotal.toLocaleString('id-ID')}.`,
+            tipe: TipeNotifikasi.payment,
+            link: '/owner',
+          }),
+        ]
         : []),
     ]);
 

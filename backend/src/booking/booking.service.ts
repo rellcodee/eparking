@@ -16,7 +16,7 @@ import { NotifikasiService } from '../notifikasi/notifikasi.service';
 import { CreateBookingDto } from './dto/create-booking.dto';
 import { ActiveBooking } from './interfaces/booking.interface';
 
-const BOOKING_TTL_MS = 30 * 60 * 1000; // Batas aktif mutlak: 30 Menit
+const BOOKING_TTL_MS = 30 * 60 * 1000; // 30 Menit
 const CACHE_BUFFER_MS = 5 * 60 * 1000; // Buffer 5 menit agar data cache tidak hilang sebelum cron release
 
 @Injectable()
@@ -30,7 +30,7 @@ export class BookingService {
     private readonly areaParkirService: AreaParkirService,
     private readonly notifikasiService: NotifikasiService,
     @Inject(CACHE_MANAGER) private readonly cacheManager: Cache,
-  ) {}
+  ) { }
 
   /**
    * Membuat Reservasi Mandiri (Pre-Booking) & Tahan Slot Kuota (TTL: 30 Menit)
@@ -70,7 +70,6 @@ export class BookingService {
     }
 
     // 3. Validasi Plat Nomor Ganda (Anti-Spam / Family Trap)
-    // Cek A: Apakah pelat nomor sedang punya booking aktif di Cache?
     const activeBookingCode = await this.cacheManager.get<string>(
       `ACTIVE_PLATE:${kendaraan.plat_nomor}`,
     );

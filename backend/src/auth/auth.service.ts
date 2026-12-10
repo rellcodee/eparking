@@ -1,6 +1,8 @@
 import {
   BadRequestException,
   ForbiddenException,
+  HttpException,
+  HttpStatus,
   Inject,
   Injectable,
   UnauthorizedException,
@@ -17,14 +19,17 @@ import { AuthUser, JwtPayload } from './interfaces/auth-user.interface';
 
 @Injectable()
 export class AuthService {
+  private static readonly MAX_LOGIN_ATTEMPTS = 5;
+  private static readonly LOGIN_LOCKOUT_TTL_MS = 15 * 60 * 1000;
+
   constructor(
     private readonly prisma: PrismaService,
     private readonly jwtService: JwtService,
     @Inject(CACHE_MANAGER) private readonly cacheManager: Cache,
-  ) {}
+  ) { }
 
   /**
-   * Registrasi mandiri khusus Customer (Go-Digital)
+   * Registrasi mandiri
    */
   async register(dto: RegisterDto) {
     const username = dto.username.trim().toLowerCase();
@@ -70,21 +75,24 @@ export class AuthService {
   }
 
   /**
-   * Login untuk seluruh role (Admin, Petugas, Owner, Customer)
+   * Login untuk seluruh role
    */
   async login(dto: LoginDto) {
     const username = dto.username.trim();
+    await this.ensureNotLockedOut(username);
 
     const user = await this.prisma.tb_user.findUnique({
       where: { username },
     });
 
     if (!user) {
+      await this.recordFailedLogin(username);
       throw new UnauthorizedException('Username atau password salah');
     }
 
     const isPasswordValid = await bcrypt.compare(dto.password, user.password);
     if (!isPasswordValid) {
+      await this.recordFailedLogin(username);
       throw new UnauthorizedException('Username atau password salah');
     }
 
@@ -93,6 +101,8 @@ export class AuthService {
         'Akun Anda telah diblokir/dinonaktifkan oleh Admin',
       );
     }
+
+    await this.clearFailedLogins(username);
 
     await this.recordStaffActivity(
       user.id_user,
@@ -182,6 +192,36 @@ export class AuthService {
         aktivitas,
       },
     });
+  }
+
+  private getLoginAttemptKey(username: string): string {
+    return `login_attempts:${username.toLowerCase()}`;
+  }
+
+  private async ensureNotLockedOut(username: string): Promise<void> {
+    const attempts = await this.cacheManager.get<number>(
+      this.getLoginAttemptKey(username),
+    );
+    if ((attempts ?? 0) >= AuthService.MAX_LOGIN_ATTEMPTS) {
+      throw new HttpException(
+        'Terlalu banyak percobaan login gagal. Silakan coba lagi dalam 15 menit.',
+        HttpStatus.TOO_MANY_REQUESTS,
+      );
+    }
+  }
+
+  private async recordFailedLogin(username: string): Promise<void> {
+    const key = this.getLoginAttemptKey(username);
+    const attempts = (await this.cacheManager.get<number>(key)) ?? 0;
+    await this.cacheManager.set(
+      key,
+      attempts + 1,
+      AuthService.LOGIN_LOCKOUT_TTL_MS,
+    );
+  }
+
+  private async clearFailedLogins(username: string): Promise<void> {
+    await this.cacheManager.del(this.getLoginAttemptKey(username));
   }
 
   private signToken(payload: JwtPayload): string {

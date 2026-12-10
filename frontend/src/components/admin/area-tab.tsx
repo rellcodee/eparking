@@ -47,8 +47,6 @@ export function AreaTab() {
   const [kapasitas, setKapasitas] = useState('');
   const [jenisDiizinkan, setJenisDiizinkan] = useState<JenisKendaraan[]>([
     'mobil',
-    'motor',
-    'lainnya',
   ]);
   const [submitting, setSubmitting] = useState(false);
 
@@ -77,7 +75,7 @@ export function AreaTab() {
     setEditing(null);
     setNamaArea('');
     setKapasitas('');
-    setJenisDiizinkan(['mobil', 'motor', 'lainnya']);
+    setJenisDiizinkan(['mobil']);
     setError(null);
     setShowForm(true);
   };
@@ -86,19 +84,15 @@ export function AreaTab() {
     setEditing(a);
     setNamaArea(a.nama_area);
     setKapasitas(String(a.kapasitas));
-    setJenisDiizinkan(normalizeAllowedTypes(a));
+    const normalized = normalizeAllowedTypes(a);
+    setJenisDiizinkan(normalized.length > 0 ? [normalized[0]] : ['mobil']);
     setError(null);
     setShowForm(true);
   };
 
   const toggleVehicleType = (type: JenisKendaraan) => {
-    setJenisDiizinkan((prev) => {
-      if (prev.includes(type)) {
-        if (prev.length <= 1) return prev; // Minimal 1 jenis kendaraan wajib aktif
-        return prev.filter((item) => item !== type);
-      }
-      return [...prev, type];
-    });
+    // Minimal dan maksimal 1 jenis kendaraan
+    setJenisDiizinkan([type]);
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -232,7 +226,7 @@ export function AreaTab() {
 
           <div>
             <label className="block text-xs font-bold uppercase tracking-wide text-slate-500 mb-1.5">
-              Jenis Kendaraan Diizinkan (Minimal 1)
+              Jenis Kendaraan Diizinkan (Pilih 1)
             </label>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
               {VEHICLE_OPTIONS.map((opt) => {

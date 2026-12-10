@@ -16,13 +16,10 @@ import {
 
 @Injectable()
 export class KendaraanService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(private readonly prisma: PrismaService) { }
 
   /**
    * Menambahkan kendaraan baru ke Garasi
-   * - Format plat otomatis (trim & UPPERCASE)
-   * - Kolom pemilik 100% MUTLAK diisi dari user.nama_lengkap
-   * - Validasi anti-duplikasi plat di garasi user yang sama
    */
   async create(idUser: string, dto: CreateKendaraanDto) {
     const targetUserId = dto.id_user ?? idUser;
@@ -61,7 +58,7 @@ export class KendaraanService {
         plat_nomor: formattedPlat,
         jenis_kendaraan: dto.jenis_kendaraan,
         warna: dto.warna.trim(),
-        pemilik: user.nama_lengkap, // <--- TEGAS & MUTLAK
+        pemilik: user.nama_lengkap,
         id_user: targetUserId,
       },
       include: {
